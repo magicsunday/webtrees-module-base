@@ -122,6 +122,11 @@ final class NameProcessorTest extends TestCase
                 ['John'],
                 ['Doe', 'Jr.'],
             ],
+            'surname span in front of the name' => [
+                '<span class="SURN">Badge</span>' . $name,
+                ['John'],
+                ['Doe', 'Jr.'],
+            ],
             'text behind the name' => [
                 $name . '<span>Badge</span>',
                 ['John'],

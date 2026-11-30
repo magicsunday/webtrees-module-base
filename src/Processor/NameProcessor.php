@@ -43,18 +43,18 @@ final class NameProcessor
 
     /**
      * The XPath identifier to extract the first name parts (including the
-     * prefix). Like every name expression it stays inside the name element,
-     * because other modules put markup of their own around it.
+     * prefix). Like every name expression it looks inside the name element only,
+     * conditions included, because other modules put markup of their own around it.
      */
     private const string XPATH_FIRST_NAMES
-        = '//span[@class="NAME"]//text()[not(ancestor::q[@class="wt-nickname"]) and not(preceding::span[@class="SURN"] or ancestor::span[@class="SURN"])]';
+        = '//span[@class="NAME"]//text()[not(ancestor::q[@class="wt-nickname"]) and not(preceding::span[@class="SURN"][ancestor::span[@class="NAME"]] or ancestor::span[@class="SURN"])]';
 
     /**
      * The XPath identifier to extract the last name parts (surname + surname
      * suffix).
      */
     private const string XPATH_LAST_NAMES
-        = '//span[@class="NAME"]//span[@class="SURN"]/text()|//span[@class="SURN"]/following::text()[ancestor::span[@class="NAME"]]';
+        = '//span[@class="NAME"]//span[@class="SURN"]/text()|//span[@class="NAME"]//span[@class="SURN"]/following::text()[ancestor::span[@class="NAME"]]';
 
     /**
      * The XPath identifier to extract the starred name part.
