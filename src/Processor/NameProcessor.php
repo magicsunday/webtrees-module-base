@@ -43,18 +43,16 @@ final class NameProcessor
 
     /**
      * The XPath identifier to extract the first name parts (including the
-     * prefix). Like every name expression it looks inside the name element only,
-     * conditions included, because other modules put markup of their own around it.
+     * prefix).
      */
     private const string XPATH_FIRST_NAMES
-        = '//span[@class="NAME"]//text()[not(ancestor::q[@class="wt-nickname"]) and not(preceding::span[@class="SURN"][ancestor::span[@class="NAME"]] or ancestor::span[@class="SURN"])]';
+        = '//text()[not(ancestor::q[@class="wt-nickname"]) and not(preceding::span[@class="SURN"] or ancestor::span[@class="SURN"])]';
 
     /**
      * The XPath identifier to extract the last name parts (surname + surname
      * suffix).
      */
-    private const string XPATH_LAST_NAMES
-        = '//span[@class="NAME"]//span[@class="SURN"]/text()|//span[@class="NAME"]//span[@class="SURN"]/following::text()[ancestor::span[@class="NAME"]]';
+    private const string XPATH_LAST_NAMES = '//span[@class="NAME"]//span[@class="SURN"]/text()|//span[@class="SURN"]/following::text()';
 
     /**
      * The XPath identifier to extract the starred name part.
@@ -92,18 +90,28 @@ final class NameProcessor
     }
 
     /**
-     * Returns the DOMXPath instance.
+     * Returns the DOMXPath instance over the name element of the input. Other modules put
+     * markup of their own around that element, which no name expression gets to see.
      *
-     * @param string $input The input used as xpath base
+     * @param string $input The formatted name
      *
      * @return DOMXPath
      */
     private function getDomXPathInstance(string $input): DOMXPath
     {
-        $document = new DOMDocument();
+        $source = new DOMDocument();
+
         // Other modules may add markup the parser complains about, and webtrees would turn a
         // warning into an exception. Markup that swallows the name element leaves no names.
-        $document->loadHTML($this->convertToHtmlEntities($input), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $source->loadHTML($this->convertToHtmlEntities($input), LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        $nodeList    = (new DOMXPath($source))->query('//span[@class="NAME"]');
+        $nameElement = $nodeList === false ? null : $nodeList->item(0);
+        $document    = new DOMDocument();
+
+        if ($nameElement instanceof DOMElement) {
+            $document->appendChild($document->importNode($nameElement, true));
+        }
 
         return new DOMXPath($document);
     }

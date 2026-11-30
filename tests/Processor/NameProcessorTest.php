@@ -127,6 +127,16 @@ final class NameProcessorTest extends TestCase
                 ['John'],
                 ['Doe', 'Jr.'],
             ],
+            'surname span wrapped around the name' => [
+                '<span class="SURN">' . $name . '</span>',
+                ['John'],
+                ['Doe', 'Jr.'],
+            ],
+            'nickname quote wrapped around the name' => [
+                '<q class="wt-nickname">' . $name . '</q>',
+                ['John'],
+                ['Doe', 'Jr.'],
+            ],
             'text behind the name' => [
                 $name . '<span>Badge</span>',
                 ['John'],
