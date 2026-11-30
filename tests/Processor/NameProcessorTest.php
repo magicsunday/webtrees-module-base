@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\ModuleBase\Test\Processor;
 
+use ErrorException;
 use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Individual;
 use Illuminate\Support\Collection;
@@ -24,6 +25,9 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 use function array_map;
+use function libxml_use_internal_errors;
+use function restore_error_handler;
+use function set_error_handler;
 
 /**
  * NameProcessorTest.
@@ -142,8 +146,18 @@ final class NameProcessorTest extends TestCase
                 ['John'],
                 ['Doe', 'Jr.'],
             ],
+            'second name element behind the name' => [
+                $name . '<span class="NAME">Badge</span>',
+                ['John'],
+                ['Doe', 'Jr.'],
+            ],
+            'other elements carrying the name class in front of the name' => [
+                '<div class="NAME">Badge</div><span class="NAME badge">Badge</span>' . $name,
+                ['John'],
+                ['Doe', 'Jr.'],
+            ],
             'unterminated comment that swallows the name' => [
-                '<!-- ' . $name,
+                'Front<!-- ' . $name,
                 [],
                 [],
             ],
@@ -183,6 +197,35 @@ final class NameProcessorTest extends TestCase
                 $nameProcessor->getNameSegments()
             )
         );
+    }
+
+    /**
+     * webtrees turns an unsilenced PHP warning of a web request into an exception, so no
+     * complaint of the parser may leave the constructor.
+     *
+     * @return void
+     */
+    #[Test]
+    public function raisesNoDiagnosticForMarkupTheParserComplainsAbout(): void
+    {
+        $previousSetting = libxml_use_internal_errors(false);
+
+        set_error_handler(
+            static function (int $severity, string $message): never {
+                throw new ErrorException($message, 0, $severity);
+            }
+        );
+
+        try {
+            $nameProcessor = $this->nameProcessorFor(
+                '<span title="Look & Feel"></span><span class="NAME">John <span class="SURN">Doe</span></span>'
+            );
+        } finally {
+            restore_error_handler();
+            libxml_use_internal_errors($previousSetting);
+        }
+
+        self::assertSame(['John'], $nameProcessor->getFirstNames());
     }
 
     /**
