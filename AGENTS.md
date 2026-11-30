@@ -4,7 +4,7 @@ This repository hosts `magicsunday/webtrees-module-base`, a shared PHP library c
 Not all of this is consumed by every consumer. The statistics module uses only the shared core plus `IsoCountryMap`, and the chart modules adopt the place subsystem, the compact date API and the fact components as they need them. A component can live in the base before its second consumer exists, so that the consumer adopts it without a namespace move, as the statistics module did with `IsoCountryMap`. To see which module uses a class, search the sibling checkouts, for example `grep -rl 'ModuleBase.Processor.PlaceProcessor' ../webtrees-*/src | grep -v '^../webtrees-module-base/'`.
 
 ## Setup/env
-- PHP 8.3 - 8.5 with extensions `dom`, `intl` and `mbstring` is required; composer installs dependencies into `.build/vendor` and binaries into `.build/bin`.
+- PHP 8.3 up to but not including 9 with extensions `dom`, `intl` and `mbstring` is required. The constraint is `>=8.3 <9` and the CI matrix states what is tested. Composer installs dependencies into `.build/vendor` and binaries into `.build/bin`.
 - The most common dev workflow is via `make link-base` from a sibling chart module: that symlinks `.build/vendor/.../webtrees-module-base` in the chart module to a sibling clone of this repo, so edits here are immediately picked up by the consumer.
 
 ## Running the test suite
