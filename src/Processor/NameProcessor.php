@@ -19,6 +19,9 @@ use Fisharebest\Webtrees\Individual;
 use MagicSunday\Webtrees\ModuleBase\Model\NameSegment;
 use MagicSunday\Webtrees\ModuleBase\Model\NameSegmentKind;
 
+use const LIBXML_NOERROR;
+use const LIBXML_NOWARNING;
+
 /**
  * Class NameProcessor.
  *
@@ -40,16 +43,18 @@ final class NameProcessor
 
     /**
      * The XPath identifier to extract the first name parts (including the
-     * prefix).
+     * prefix). Like every name expression it stays inside the name element,
+     * because other modules put markup of their own around it.
      */
     private const string XPATH_FIRST_NAMES
-        = '//text()[not(ancestor::q[@class="wt-nickname"]) and not(preceding::span[@class="SURN"] or ancestor::span[@class="SURN"])]';
+        = '//span[@class="NAME"]//text()[not(ancestor::q[@class="wt-nickname"]) and not(preceding::span[@class="SURN"] or ancestor::span[@class="SURN"])]';
 
     /**
      * The XPath identifier to extract the last name parts (surname + surname
      * suffix).
      */
-    private const string XPATH_LAST_NAMES = '//span[@class="NAME"]//span[@class="SURN"]/text()|//span[@class="SURN"]/following::text()';
+    private const string XPATH_LAST_NAMES
+        = '//span[@class="NAME"]//span[@class="SURN"]/text()|//span[@class="SURN"]/following::text()[ancestor::span[@class="NAME"]]';
 
     /**
      * The XPath identifier to extract the starred name part.
@@ -96,7 +101,9 @@ final class NameProcessor
     private function getDomXPathInstance(string $input): DOMXPath
     {
         $document = new DOMDocument();
-        $document->loadHTML($this->convertToHtmlEntities($input));
+        // The input may carry markup of other modules that the parser complains about. It
+        // recovers from that, and webtrees would turn the warning into an exception.
+        $document->loadHTML($this->convertToHtmlEntities($input), LIBXML_NOERROR | LIBXML_NOWARNING);
 
         return new DOMXPath($document);
     }

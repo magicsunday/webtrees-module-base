@@ -94,6 +94,78 @@ final class NameProcessorTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string, list<string>, list<string>}>
+     */
+    public static function foreignMarkupDataProvider(): array
+    {
+        $name = '<span class="NAME" dir="auto" translate="no">John <span class="SURN">Doe</span> Jr.</span>';
+
+        // [ formatted name with markup of another module, expected first names, expected last names ]
+        return [
+            'unescaped ampersand in an attribute' => [
+                '<span title="Look & Feel"><i class="fa-solid fa-question-circle"></i></span>' . $name,
+                ['John'],
+                ['Doe', 'Jr.'],
+            ],
+            'unescaped ampersand in a url' => [
+                $name . '<img src="badge.png?a=1&b=2">',
+                ['John'],
+                ['Doe', 'Jr.'],
+            ],
+            'inline svg' => [
+                $name . '<svg><path d="M0 0"></path></svg>',
+                ['John'],
+                ['Doe', 'Jr.'],
+            ],
+            'text in front of the name' => [
+                '<span>Badge</span>' . $name,
+                ['John'],
+                ['Doe', 'Jr.'],
+            ],
+            'text behind the name' => [
+                $name . '<span>Badge</span>',
+                ['John'],
+                ['Doe', 'Jr.'],
+            ],
+            'text around a name without a surname' => [
+                'Front<span class="NAME" dir="auto" translate="no">Madonna</span>Back',
+                ['Madonna'],
+                [],
+            ],
+        ];
+    }
+
+    /**
+     * Another module may put its own markup in front of or behind the name element.
+     * Neither a parser complaint about that markup nor its text may reach the name.
+     *
+     * @param string       $fullNameHtml
+     * @param list<string> $expectedFirstNames
+     * @param list<string> $expectedLastNames
+     *
+     * @return void
+     */
+    #[Test]
+    #[DataProvider('foreignMarkupDataProvider')]
+    public function readsOnlyTheNameElementNextToForeignMarkup(
+        string $fullNameHtml,
+        array $expectedFirstNames,
+        array $expectedLastNames,
+    ): void {
+        $nameProcessor = $this->nameProcessorFor($fullNameHtml);
+
+        self::assertSame($expectedFirstNames, $nameProcessor->getFirstNames());
+        self::assertSame($expectedLastNames, $nameProcessor->getLastNames());
+        self::assertSame(
+            [...$expectedFirstNames, ...$expectedLastNames],
+            array_map(
+                static fn (NameSegment $segment): string => $segment->label,
+                $nameProcessor->getNameSegments()
+            )
+        );
+    }
+
+    /**
      * @return array<int, array{string, array{list<string>, list<string>, list<string>}}>
      */
     public static function individualNameDataProvider(): array
