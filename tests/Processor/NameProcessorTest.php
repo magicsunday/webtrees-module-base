@@ -142,6 +142,11 @@ final class NameProcessorTest extends TestCase
                 ['John'],
                 ['Doe', 'Jr.'],
             ],
+            'unterminated comment that swallows the name' => [
+                '<!-- ' . $name,
+                [],
+                [],
+            ],
             'text around a name without a surname' => [
                 'Front<span class="NAME" dir="auto" translate="no">Madonna</span>Back',
                 ['Madonna'],
