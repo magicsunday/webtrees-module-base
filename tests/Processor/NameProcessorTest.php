@@ -200,8 +200,8 @@ final class NameProcessorTest extends TestCase
     }
 
     /**
-     * webtrees turns every PHP warning into an exception, so no complaint of the parser may
-     * leave the constructor.
+     * webtrees turns an unsilenced PHP warning of a web request into an exception, so no
+     * complaint of the parser may leave the constructor.
      *
      * @return void
      */
