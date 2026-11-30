@@ -19,6 +19,9 @@ use Fisharebest\Webtrees\Individual;
 use MagicSunday\Webtrees\ModuleBase\Model\NameSegment;
 use MagicSunday\Webtrees\ModuleBase\Model\NameSegmentKind;
 
+use const LIBXML_NOERROR;
+use const LIBXML_NOWARNING;
+
 /**
  * Class NameProcessor.
  *
@@ -87,16 +90,28 @@ final class NameProcessor
     }
 
     /**
-     * Returns the DOMXPath instance.
+     * Returns the DOMXPath instance over the first name element of the input only, because
+     * other modules put markup of their own around that element.
      *
-     * @param string $input The input used as xpath base
+     * @param string $input The formatted name
      *
      * @return DOMXPath
      */
     private function getDomXPathInstance(string $input): DOMXPath
     {
-        $document = new DOMDocument();
-        $document->loadHTML($this->convertToHtmlEntities($input));
+        $source = new DOMDocument();
+
+        // Other modules may add markup the parser complains about, and webtrees would turn a
+        // warning into an exception. Broken markup can leave the names empty or cut short.
+        $source->loadHTML($this->convertToHtmlEntities($input), LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        $nodeList    = (new DOMXPath($source))->query('//span[@class="NAME"]');
+        $nameElement = $nodeList === false ? null : $nodeList->item(0);
+        $document    = new DOMDocument();
+
+        if ($nameElement instanceof DOMElement) {
+            $document->appendChild($document->importNode($nameElement, true));
+        }
 
         return new DOMXPath($document);
     }
