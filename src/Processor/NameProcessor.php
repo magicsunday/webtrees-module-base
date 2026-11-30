@@ -90,8 +90,8 @@ final class NameProcessor
     }
 
     /**
-     * Returns the DOMXPath instance over the name element of the input. Other modules put
-     * markup of their own around that element, which no name expression gets to see.
+     * Returns the DOMXPath instance over the first name element of the input only, because
+     * other modules put markup of their own around that element.
      *
      * @param string $input The formatted name
      *
@@ -102,7 +102,7 @@ final class NameProcessor
         $source = new DOMDocument();
 
         // Other modules may add markup the parser complains about, and webtrees would turn a
-        // warning into an exception. Markup that swallows the name element leaves no names.
+        // warning into an exception. Broken markup can leave the names empty or cut short.
         $source->loadHTML($this->convertToHtmlEntities($input), LIBXML_NOERROR | LIBXML_NOWARNING);
 
         $nodeList    = (new DOMXPath($source))->query('//span[@class="NAME"]');
