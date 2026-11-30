@@ -101,8 +101,8 @@ final class NameProcessor
     private function getDomXPathInstance(string $input): DOMXPath
     {
         $document = new DOMDocument();
-        // The input may carry markup of other modules that the parser complains about. It
-        // recovers from that, and webtrees would turn the warning into an exception.
+        // Other modules may add markup the parser complains about, and webtrees would turn a
+        // warning into an exception. Markup that swallows the name element leaves no names.
         $document->loadHTML($this->convertToHtmlEntities($input), LIBXML_NOERROR | LIBXML_NOWARNING);
 
         return new DOMXPath($document);
