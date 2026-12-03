@@ -192,7 +192,30 @@ final class AbstractCatalogueStructureTestCaseTest extends TestCase
                 'wrong-numbered-placeholder',
                 ['pluralFormsKeepThePlaceholdersOfTheSource@cs'],
             ],
-            'singular source text without a placeholder'   => ['singular-without-placeholder', []],
+            'singular source text without a placeholder' => ['singular-without-placeholder', []],
+            'singular entry that drops its placeholder'  => [
+                'singular-dropped-placeholder',
+                ['singularEntriesKeepThePlaceholdersOfTheSource@cs'],
+            ],
+            'singular entry that doubles its placeholder' => [
+                'singular-doubled-placeholder',
+                ['singularEntriesKeepThePlaceholdersOfTheSource@cs'],
+            ],
+            'singular entry that invents a placeholder' => [
+                'singular-invented-placeholder',
+                ['singularEntriesKeepThePlaceholdersOfTheSource@cs'],
+            ],
+            'singular entry with numbered placeholders in another order'   => ['singular-reordered-numbered-placeholders', []],
+            'singular entry with unnumbered placeholders in another order' => [
+                'singular-reordered-unnumbered-placeholders',
+                ['singularEntriesKeepThePlaceholdersOfTheSource@cs'],
+            ],
+            'singular entry whose message context holds a placeholder'    => ['singular-context-with-placeholder', []],
+            'singular entry that invents a placeholder next to a context' => [
+                'singular-context-invented-placeholder',
+                ['singularEntriesKeepThePlaceholdersOfTheSource@cs'],
+            ],
+            'singular entry without a translation'         => ['singular-empty-translation', []],
             'empty form that only the number zero selects' => [
                 'empty-form-selected-by-zero',
                 [
@@ -233,6 +256,7 @@ final class AbstractCatalogueStructureTestCaseTest extends TestCase
                     'compiledCatalogueMatchesTheSourceCatalogue@cs',
                     'everyPluralEntryRendersForEveryNumber@cs',
                     'pluralFormsKeepThePlaceholdersOfTheSource@cs',
+                    'singularEntriesKeepThePlaceholdersOfTheSource@cs',
                     'compiledCataloguesCarryPluralEntries',
                 ],
             ],
@@ -394,6 +418,10 @@ final class AbstractCatalogueStructureTestCaseTest extends TestCase
                 CatalogueStructureCaseDouble $case,
                 string $locale,
             ) => $case->pluralFormsKeepThePlaceholdersOfTheSource($locale),
+            'singularEntriesKeepThePlaceholdersOfTheSource' => static fn (
+                CatalogueStructureCaseDouble $case,
+                string $locale,
+            ) => $case->singularEntriesKeepThePlaceholdersOfTheSource($locale),
         ];
     }
 

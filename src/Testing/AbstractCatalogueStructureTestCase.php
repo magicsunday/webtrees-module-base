@@ -19,6 +19,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 use function array_keys;
+use function array_pop;
 use function count;
 use function explode;
 use function file_get_contents;
@@ -70,6 +71,12 @@ abstract class AbstractCatalogueStructureTestCase extends TestCase
      * between the plural forms of one translation.
      */
     private const string PLURAL_SEPARATOR = "\x00";
+
+    /**
+     * Separator gettext uses between the message context and the source text in a key.
+     * The context is no part of the sentence a translation is formatted into.
+     */
+    private const string CONTEXT_SEPARATOR = "\x04";
 
     /**
      * Highest number rendered for every plural entry. It covers every residue class
@@ -402,6 +409,50 @@ abstract class AbstractCatalogueStructureTestCase extends TestCase
             $offenders,
             sprintf(
                 '%s has plural forms with other placeholders than the source: %s',
+                $locale,
+                implode(' | ', $offenders),
+            ),
+        );
+    }
+
+    /**
+     * A translation of a singular text that drops, doubles or invents a placeholder
+     * breaks the sentence it is formatted into, or silently loses an argument. The
+     * placeholders of a translation must equal those of its source text, with the same
+     * rule as for the plural forms. A message context is not part of the source text. An
+     * entry without a translation is not in the compiled catalogue, because webtrees then
+     * shows the source text.
+     *
+     * @param string $locale The name of the locale directory
+     */
+    #[Test]
+    #[DataProvider('shippedLocales')]
+    public function singularEntriesKeepThePlaceholdersOfTheSource(string $locale): void
+    {
+        $offenders = [];
+
+        foreach ($this->compiledCatalogue($locale) as $key => $translation) {
+            $key = (string) $key;
+
+            if (str_contains($key, self::PLURAL_SEPARATOR)) {
+                continue;
+            }
+
+            // The source text follows the context separator, and a key without a context is
+            // the source text itself.
+            $keyParts = explode(self::CONTEXT_SEPARATOR, $key);
+            $source   = array_pop($keyParts);
+
+            if ($this->placeholders($source) !== $this->placeholders($translation)) {
+                $offenders[] = $key;
+            }
+        }
+
+        self::assertSame(
+            [],
+            $offenders,
+            sprintf(
+                '%s has singular entries with other placeholders than the source: %s',
                 $locale,
                 implode(' | ', $offenders),
             ),
