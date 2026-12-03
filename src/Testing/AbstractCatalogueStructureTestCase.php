@@ -19,6 +19,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 use function array_keys;
+use function array_pop;
 use function count;
 use function explode;
 use function file_get_contents;
@@ -437,8 +438,10 @@ abstract class AbstractCatalogueStructureTestCase extends TestCase
                 continue;
             }
 
-            $contextEnd = strpos($key, self::CONTEXT_SEPARATOR);
-            $source     = $contextEnd === false ? $key : substr($key, $contextEnd + 1);
+            // The source text follows the context separator, and a key without a context is
+            // the source text itself.
+            $keyParts = explode(self::CONTEXT_SEPARATOR, $key);
+            $source   = array_pop($keyParts);
 
             if ($this->placeholders($source) !== $this->placeholders($translation)) {
                 $offenders[] = $key;
