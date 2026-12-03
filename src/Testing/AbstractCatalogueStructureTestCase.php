@@ -409,6 +409,42 @@ abstract class AbstractCatalogueStructureTestCase extends TestCase
     }
 
     /**
+     * A translation of a singular text that drops, doubles or invents a placeholder
+     * breaks the sentence it is formatted into, or silently loses an argument. The
+     * placeholders of a translation must equal those of its source text, with the same
+     * rule as for the plural forms. An entry without a translation is not in the compiled
+     * catalogue, because webtrees then shows the source text.
+     *
+     * @param string $locale The name of the locale directory
+     */
+    #[Test]
+    #[DataProvider('shippedLocales')]
+    public function singularEntriesKeepThePlaceholdersOfTheSource(string $locale): void
+    {
+        $offenders = [];
+
+        foreach ($this->compiledCatalogue($locale) as $source => $translation) {
+            if (str_contains((string) $source, self::PLURAL_SEPARATOR)) {
+                continue;
+            }
+
+            if ($this->placeholders((string) $source) !== $this->placeholders($translation)) {
+                $offenders[] = (string) $source;
+            }
+        }
+
+        self::assertSame(
+            [],
+            $offenders,
+            sprintf(
+                '%s has singular entries with other placeholders than the source: %s',
+                $locale,
+                implode(' | ', $offenders),
+            ),
+        );
+    }
+
+    /**
      * Returns the header of the source catalogue of a locale as plain text, with the
      * quoted lines of the header joined and unescaped the way a PO reader sees them.
      *
