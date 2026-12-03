@@ -29,6 +29,7 @@ use MagicSunday\Webtrees\ModuleBase\Processor\DateProcessor;
 use MagicSunday\Webtrees\ModuleBase\Processor\FactResolver;
 use MagicSunday\Webtrees\ModuleBase\Processor\PlaceProcessor;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
+use MagicSunday\Webtrees\ModuleBase\Support\PlainName;
 use MagicSunday\Webtrees\ModuleBase\Support\PlainText;
 use MagicSunday\Webtrees\ModuleBase\Test\Double\InMemoryCacheFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -36,6 +37,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+
+use function strip_tags;
 
 /**
  * Locks the {@see FactResolver} contract: which tags a chart box reserves rows for, which fact
@@ -53,6 +56,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(PlaceStyle::class)]
 #[UsesClass(IsoCountryMap::class)]
 #[UsesClass(PlainText::class)]
+#[UsesClass(PlainName::class)]
 final class FactResolverTest extends TestCase
 {
     /**
@@ -224,7 +228,23 @@ final class FactResolverTest extends TestCase
 
         if ($spouseName !== null) {
             $spouse = self::createStub(Individual::class);
-            $spouse->method('fullName')->willReturn($spouseName);
+            $spouse->method('canShowName')->willReturn(true);
+            $spouse->method('getPrimaryName')->willReturn(0);
+            $spouse->method('getAllNames')->willReturn([
+                [
+                    'type'    => 'NAME',
+                    'sort'    => strip_tags($spouseName),
+                    'full'    => '<span class="NAME">' . $spouseName . '</span>',
+                    'fullNN'  => strip_tags($spouseName),
+                    'surname' => '',
+                    'givn'    => '',
+                    'surn'    => '',
+                ],
+            ]);
+
+            // The formatted name carries the text of a name badge that another module added.
+            // The partner must not take it over.
+            $spouse->method('fullName')->willReturn('<span class="badge">Badge</span><span class="NAME">' . $spouseName . '</span>');
         }
 
         $family->method('spouse')->willReturn($spouse);
@@ -620,6 +640,41 @@ final class FactResolverTest extends TestCase
         $facts = $resolver->factsFor($individual, true);
 
         self::assertSame('', $facts[2]?->value);
+    }
+
+    /**
+     * A pointer to an individual gives the plain name. The text of a name badge in the formatted
+     * name does not become part of it.
+     *
+     * @return void
+     */
+    #[Test]
+    public function factsForGivesThePlainNameOfALinkedIndividual(): void
+    {
+        $linked = self::createStub(Individual::class);
+        $linked->method('canShowName')->willReturn(true);
+        $linked->method('getPrimaryName')->willReturn(0);
+        $linked->method('getAllNames')->willReturn([
+            [
+                'type'    => 'NAME',
+                'sort'    => 'Doe,Jane',
+                'full'    => '<span class="NAME">Jane Doe</span>',
+                'fullNN'  => 'Jane Doe',
+                'surname' => 'Doe',
+                'givn'    => 'Jane',
+                'surn'    => 'Doe',
+            ],
+        ]);
+        $linked->method('fullName')->willReturn('<span class="badge">Badge</span><span class="NAME">Jane Doe</span>');
+
+        $resolver   = $this->resolverWithTags('ASSO');
+        $individual = $this->individualWith([
+            'ASSO' => $this->factStub('Associate', '', '', '@I3@', $linked),
+        ]);
+
+        $facts = $resolver->factsFor($individual, true);
+
+        self::assertSame('Jane Doe', $facts[2]?->value);
     }
 
     /**

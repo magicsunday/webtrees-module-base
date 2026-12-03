@@ -20,6 +20,7 @@ use MagicSunday\Webtrees\ModuleBase\Model\FactView;
 use MagicSunday\Webtrees\ModuleBase\Model\PlaceFormatSpec;
 use MagicSunday\Webtrees\ModuleBase\Support\CompactDateFormat;
 use MagicSunday\Webtrees\ModuleBase\Support\Locale\IsoCountryMap;
+use MagicSunday\Webtrees\ModuleBase\Support\PlainName;
 use MagicSunday\Webtrees\ModuleBase\Support\PlainText;
 
 use function array_map;
@@ -226,7 +227,7 @@ final readonly class FactResolver
                 $tag,
                 $fact,
                 $places,
-                $spouse instanceof Individual ? PlainText::fromMarkup($spouse->fullName()) : ''
+                $spouse instanceof Individual ? PlainName::fromIndividual($spouse) : ''
             );
         }
 
@@ -295,9 +296,16 @@ final readonly class FactResolver
 
         $target = $fact->target();
 
-        return (($target instanceof GedcomRecord) && $target->canShowName())
-            ? PlainText::fromMarkup($target->fullName())
-            : '';
+        if (
+            !($target instanceof GedcomRecord)
+            || !$target->canShowName()
+        ) {
+            return '';
+        }
+
+        return $target instanceof Individual
+            ? PlainName::fromIndividual($target)
+            : PlainText::fromMarkup($target->fullName());
     }
 
     /**
