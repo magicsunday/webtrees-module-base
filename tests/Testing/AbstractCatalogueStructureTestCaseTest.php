@@ -210,6 +210,11 @@ final class AbstractCatalogueStructureTestCaseTest extends TestCase
                 'singular-reordered-unnumbered-placeholders',
                 ['singularEntriesKeepThePlaceholdersOfTheSource@cs'],
             ],
+            'singular entry whose message context holds a placeholder'    => ['singular-context-with-placeholder', []],
+            'singular entry that invents a placeholder next to a context' => [
+                'singular-context-invented-placeholder',
+                ['singularEntriesKeepThePlaceholdersOfTheSource@cs'],
+            ],
             'singular entry without a translation'         => ['singular-empty-translation', []],
             'empty form that only the number zero selects' => [
                 'empty-form-selected-by-zero',

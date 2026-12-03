@@ -72,6 +72,12 @@ abstract class AbstractCatalogueStructureTestCase extends TestCase
     private const string PLURAL_SEPARATOR = "\x00";
 
     /**
+     * Separator gettext uses between the message context and the source text in a key.
+     * The context is no part of the sentence a translation is formatted into.
+     */
+    private const string CONTEXT_SEPARATOR = "\x04";
+
+    /**
      * Highest number rendered for every plural entry. It covers every residue class
      * of the plural rules shipped for the locales, including the teens that the Slavic
      * rules treat separately.
@@ -412,8 +418,9 @@ abstract class AbstractCatalogueStructureTestCase extends TestCase
      * A translation of a singular text that drops, doubles or invents a placeholder
      * breaks the sentence it is formatted into, or silently loses an argument. The
      * placeholders of a translation must equal those of its source text, with the same
-     * rule as for the plural forms. An entry without a translation is not in the compiled
-     * catalogue, because webtrees then shows the source text.
+     * rule as for the plural forms. A message context is not part of the source text. An
+     * entry without a translation is not in the compiled catalogue, because webtrees then
+     * shows the source text.
      *
      * @param string $locale The name of the locale directory
      */
@@ -423,13 +430,18 @@ abstract class AbstractCatalogueStructureTestCase extends TestCase
     {
         $offenders = [];
 
-        foreach ($this->compiledCatalogue($locale) as $source => $translation) {
-            if (str_contains((string) $source, self::PLURAL_SEPARATOR)) {
+        foreach ($this->compiledCatalogue($locale) as $key => $translation) {
+            $key = (string) $key;
+
+            if (str_contains($key, self::PLURAL_SEPARATOR)) {
                 continue;
             }
 
-            if ($this->placeholders((string) $source) !== $this->placeholders($translation)) {
-                $offenders[] = (string) $source;
+            $contextEnd = strpos($key, self::CONTEXT_SEPARATOR);
+            $source     = $contextEnd === false ? $key : substr($key, $contextEnd + 1);
+
+            if ($this->placeholders($source) !== $this->placeholders($translation)) {
+                $offenders[] = $key;
             }
         }
 
