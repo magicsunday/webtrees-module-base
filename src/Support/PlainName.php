@@ -43,7 +43,7 @@ final class PlainName
      *
      * @param Individual $individual The individual whose name is wanted
      *
-     * @return string
+     * @return string The plain name
      */
     public static function fromIndividual(Individual $individual): string
     {

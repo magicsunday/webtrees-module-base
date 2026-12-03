@@ -62,13 +62,18 @@ final class PlainNameTest extends TestCase
         $individual->method('getAllNames')->willReturn($names);
         $individual->method('getPrimaryName')->willReturn($primary);
         $individual->method('fullName')->willReturn(
-            $canShow ? '<span class="badge">Badge</span><span class="NAME">' . ($plainNames[$primary] ?? '') . '</span>' : 'Private'
+            $canShow
+                ? '<span class="badge">Badge</span><span class="NAME">' . ($plainNames[$primary] ?? '') . '</span>'
+                : '<span class="private">Private</span>'
         );
 
         return $individual;
     }
 
     /**
+     * Names in several scripts and with characters that are significant in markup, all of which
+     * must come through unchanged.
+     *
      * @return array<string, array{string}>
      */
     public static function namesProvider(): array
@@ -86,6 +91,13 @@ final class PlainNameTest extends TestCase
         ];
     }
 
+    /**
+     * The plain name is returned as it is, although the formatted name carries the text of a badge.
+     *
+     * @param string $name The plain name of the individual
+     *
+     * @return void
+     */
     #[Test]
     #[DataProvider('namesProvider')]
     public function readsTheNameWithoutTheTextOfAFormattedNameBadge(string $name): void
@@ -93,6 +105,11 @@ final class PlainNameTest extends TestCase
         self::assertSame($name, PlainName::fromIndividual($this->individualWith([$name])));
     }
 
+    /**
+     * The entry of the primary name is read, not the first one.
+     *
+     * @return void
+     */
     #[Test]
     public function readsTheEntryOfThePrimaryName(): void
     {
@@ -101,6 +118,11 @@ final class PlainNameTest extends TestCase
         self::assertSame('Jane Roe', PlainName::fromIndividual($individual));
     }
 
+    /**
+     * The placeholders of an unknown given name and an unknown surname become an ellipsis.
+     *
+     * @return void
+     */
     #[Test]
     public function replacesThePlaceholdersOfAnUnknownName(): void
     {
@@ -109,6 +131,11 @@ final class PlainNameTest extends TestCase
         self::assertSame('… …', PlainName::fromIndividual($individual));
     }
 
+    /**
+     * A name that the viewer may not see is reduced from the markup webtrees shows in its place.
+     *
+     * @return void
+     */
     #[Test]
     public function returnsTheTextWebtreesShowsInPlaceOfAHiddenName(): void
     {
