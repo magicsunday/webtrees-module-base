@@ -154,17 +154,20 @@ final class MediaPreloader
             foreach ($rows as $row) {
                 // These checks narrow the untyped query row to text for the static analysis and cost
                 // nothing. A row that does not hold text is left to the record factory.
+                $xref   = $row->m_id;
+                $gedcom = $row->m_gedcom;
+
                 if (
-                    !is_string($row->m_id)
-                    || !is_string($row->m_gedcom)
-                    || in_array($row->m_id, $pendingXrefs, true)
+                    !is_string($xref)
+                    || !is_string($gedcom)
+                    || in_array($xref, $pendingXrefs, true)
                 ) {
                     continue;
                 }
 
                 $media[] = Registry::cache()->array()->remember(
-                    MediaFactory::class . $row->m_id . '@' . $tree->id(),
-                    static fn (): Media => Registry::mediaFactory()->new($row->m_id, $row->m_gedcom, null, $tree),
+                    MediaFactory::class . $xref . '@' . $tree->id(),
+                    static fn (): Media => Registry::mediaFactory()->new($xref, $gedcom, null, $tree),
                 );
             }
         }
@@ -325,18 +328,21 @@ final class MediaPreloader
                 ->get();
 
             foreach ($rows as $row) {
+                $xref   = $row->f_id;
+                $gedcom = $row->f_gedcom;
+
                 if (
-                    !is_string($row->f_id)
-                    || !is_string($row->f_gedcom)
+                    !is_string($xref)
+                    || !is_string($gedcom)
                 ) {
                     continue;
                 }
 
-                $families[$this->linkKey($row->f_id)] = $row->f_id;
+                $families[$this->linkKey($xref)] = $xref;
 
                 Registry::cache()->array()->remember(
-                    FamilyFactory::class . $row->f_id . '@' . $tree->id(),
-                    static fn (): Family => Registry::familyFactory()->new($row->f_id, $row->f_gedcom, null, $tree),
+                    FamilyFactory::class . $xref . '@' . $tree->id(),
+                    static fn (): Family => Registry::familyFactory()->new($xref, $gedcom, null, $tree),
                 );
             }
 
