@@ -26,6 +26,7 @@ use MagicSunday\Webtrees\ModuleBase\Test\Double\ShortWriteStream;
 use MagicSunday\Webtrees\ModuleBase\Test\Double\SkipsWithoutGettextTools;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -275,11 +276,10 @@ final class CatalogueToolchainTest extends TestCase
      * @throws CatalogueToolException
      */
     #[Test]
+    #[DoesNotPerformAssertions]
     public function acceptsACatalogueThatAMergeLeavesAsItIs(): void
     {
         $this->requireTools();
-
-        $this->expectNotToPerformAssertions();
 
         (new CatalogueToolchain())->assertMerged($this->workspace->catalogue, $this->workspace->template);
     }
