@@ -16,6 +16,7 @@ use MagicSunday\Webtrees\ModuleBase\Testing\MediaDirectory;
 use MagicSunday\Webtrees\ModuleBase\Testing\ModuleSettingsFixture;
 use MagicSunday\Webtrees\ModuleBase\Testing\RealTreeFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -214,10 +215,9 @@ final class MediaDirectoryTest extends TestCase
      * of a test whose set up stopped early.
      */
     #[Test]
+    #[DoesNotPerformAssertions]
     public function aRemovalWithoutAnEarlierCreationChangesNothing(): void
     {
-        $this->expectNotToPerformAssertions();
-
         (new MediaDirectory())->remove();
     }
 }
