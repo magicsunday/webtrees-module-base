@@ -25,6 +25,7 @@ use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 
 use function array_chunk;
+use function array_map;
 use function array_unique;
 use function array_values;
 use function in_array;
@@ -146,8 +147,10 @@ final class MediaPreloader
         $media        = [];
 
         foreach (array_chunk($xrefs, self::CHUNK_SIZE) as $chunk) {
-            $rows = DB::table('media')
-                ->where('m_file', '=', $tree->id())
+            $rows = DB::query()
+                ->select()
+                ->from('media')
+                ->whereEqual('m_file', $tree->id())
                 ->whereIn('m_id', $chunk)
                 ->get();
 
@@ -197,7 +200,6 @@ final class MediaPreloader
         }
 
         $accountXref       = $tree->getUserPreference(Auth::user(), UserInterface::PREF_TREE_ACCOUNT_XREF);
-        $individualPrivacy = $tree->getIndividualPrivacy();
 
         // The core decides a media object with a restriction notice of its own, one with a rule of its
         // own and the record of the viewer before it looks at the links.
@@ -206,7 +208,7 @@ final class MediaPreloader
         foreach ($media as $object) {
             if (
                 (preg_match('/\n1 RESN (.+)/', $object->gedcom()) !== 1)
-                && !isset($individualPrivacy[$object->xref()])
+                && ($tree->canShowRecord($object->xref(), $accessLevel) === null)
                 && ($object->xref() !== $accountXref)
             ) {
                 $decidable[] = $object;
@@ -217,10 +219,8 @@ final class MediaPreloader
 
         $this->loadLinkedRecords($tree, $links['linked']);
 
-        $factPrivacy = $tree->getFactPrivacy();
-
         foreach ($decidable as $object) {
-            $visible = !isset($factPrivacy[Media::RECORD_TYPE]) || ($factPrivacy[Media::RECORD_TYPE] >= $accessLevel);
+            $visible = $tree->canShowTag(Media::RECORD_TYPE, $accessLevel);
 
             foreach ($links['byMedia'][$this->linkKey($object->xref())] ?? [] as $linkedXref) {
                 $record = Registry::gedcomRecordFactory()->make($linkedXref, $tree);
@@ -236,7 +236,7 @@ final class MediaPreloader
             }
 
             Registry::cache()->array()->remember(
-                'show-' . $object->xref() . '-' . $tree->id() . '-' . $accessLevel,
+                'show-' . $object->xref() . '-' . $tree->id() . '-' . $accessLevel->value,
                 static fn (): bool => $visible,
             );
         }
@@ -282,10 +282,12 @@ final class MediaPreloader
         $linked  = [];
 
         foreach (array_chunk($xrefs, self::CHUNK_SIZE) as $chunk) {
-            $rows = DB::table('link')
-                ->where('l_file', '=', $tree->id())
+            $rows = DB::query()
+                ->select('l_from', 'l_to')
+                ->from('link')
+                ->whereEqual('l_file', $tree->id())
                 ->whereIn('l_to', $chunk)
-                ->get(['l_from', 'l_to']);
+                ->get();
 
             foreach ($rows as $row) {
                 if (
@@ -322,8 +324,10 @@ final class MediaPreloader
         $people   = [];
 
         foreach (array_chunk($xrefs, self::CHUNK_SIZE) as $chunk) {
-            $rows = DB::table('families')
-                ->where('f_file', '=', $tree->id())
+            $rows = DB::query()
+                ->select()
+                ->from('families')
+                ->whereEqual('f_file', $tree->id())
                 ->whereIn('f_id', $chunk)
                 ->get();
 
@@ -346,11 +350,15 @@ final class MediaPreloader
                 );
             }
 
-            $individuals = DB::table('individuals')
-                ->where('i_file', '=', $tree->id())
-                ->whereIn('i_id', $chunk)
-                ->get()
-                ->map(Registry::individualFactory()->mapper($tree));
+            $individuals = array_map(
+                Registry::individualFactory()->mapper($tree),
+                DB::query()
+                    ->select()
+                    ->from('individuals')
+                    ->whereEqual('i_file', $tree->id())
+                    ->whereIn('i_id', $chunk)
+                    ->get(),
+            );
 
             foreach ($individuals as $individual) {
                 $people[] = $individual->xref();

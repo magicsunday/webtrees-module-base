@@ -12,8 +12,7 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\ModuleBase\Catalogue;
 
 use Closure;
-use DomainException;
-use Fisharebest\Localization\Locale;
+use Fisharebest\Webtrees\Factories\LanguageFactory;
 use JsonException;
 
 use function array_fill_keys;
@@ -155,9 +154,12 @@ final readonly class WriteTranslationsCommand
                 continue;
             }
 
-            try {
-                $forms = Locale::create($locale)->pluralRule()->plurals();
-            } catch (DomainException) {
+            // webtrees answers an unknown tag with US English, so a differing tag means it does not know it.
+            $language = (new LanguageFactory())->fromLanguageTag($locale);
+
+            if ($language->languageTag() === $locale) {
+                $forms = $language->pluralRule()->nplurals();
+            } else {
                 $write(sprintf('  ✘ %s has no locale webtrees knows, its directory is named "%s"', PrintableText::line($catalogue), PrintableText::line($locale)));
 
                 ++$refused;

@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\ModuleBase\Support;
 
+use Fisharebest\Webtrees\Enums\TextDirection as WebtreesTextDirection;
 use Fisharebest\Webtrees\I18N;
 
 /**
@@ -23,6 +24,6 @@ final class TextDirection
      */
     public static function isRtl(string $text): bool
     {
-        return I18N::scriptDirection(I18N::textScript($text)) === 'rtl';
+        return I18N::textScript($text)->textDirection() === WebtreesTextDirection::RTL;
     }
 }

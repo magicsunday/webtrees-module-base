@@ -12,13 +12,15 @@ declare(strict_types=1);
 namespace MagicSunday\Webtrees\ModuleBase\Module;
 
 use Exception;
-use Fig\Http\Message\StatusCodeInterface;
+use Fisharebest\Webtrees\Enums\HttpStatusCode;
 use Fisharebest\Webtrees\Module\ModuleCustomInterface;
 use Fisharebest\Webtrees\Registry;
-use GuzzleHttp\Client;
-use GuzzleHttp\ClientInterface;
 use JsonException;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\StreamInterface;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\HttpClient\Psr18Client;
 
 use function is_array;
 use function is_string;
@@ -89,8 +91,7 @@ final readonly class VersionInformation
      * The request timeout, in seconds. It complements connect_timeout — which
      * bounds only opening the connection — with a bound on the request itself,
      * so a stalled or slow endpoint cannot hold the control-panel check open.
-     * The exact enforcement (a whole-transfer deadline vs a per-read one)
-     * depends on the Guzzle handler the runtime selects for a streamed request.
+     * It is the idle timeout of the Symfony HTTP client, which webtrees ships.
      */
     private const int REQUEST_TIMEOUT_SECONDS = 10;
 
@@ -117,9 +118,13 @@ final readonly class VersionInformation
      */
     private function httpClient(): ClientInterface
     {
-        return $this->httpClient ?? new Client([
-            'timeout' => 3,
-        ]);
+        // The redirect limit and the timeouts are options of the client, not of the request.
+        // The Symfony client only speaks http(s), so a redirect cannot switch the scheme.
+        return $this->httpClient ?? new Psr18Client(HttpClient::create([
+            'timeout'       => self::REQUEST_TIMEOUT_SECONDS,
+            'max_duration'  => self::REQUEST_TIMEOUT_SECONDS + self::CONNECT_TIMEOUT_SECONDS,
+            'max_redirects' => self::MAX_REDIRECTS,
+        ]));
     }
 
     /**
@@ -203,26 +208,10 @@ final readonly class VersionInformation
             $this->module->name() . '-latest-version',
             function () use ($url): string {
                 try {
-                    $response = $this->httpClient()->request('GET', $url, [
-                        'connect_timeout' => self::CONNECT_TIMEOUT_SECONDS,
-                        // A request timeout on top of connect_timeout, so a
-                        // stalled or slow endpoint cannot hold the control panel open.
-                        'timeout' => self::REQUEST_TIMEOUT_SECONDS,
-                        // Stream the body instead of buffering it whole, so
-                        // readCappedBody() can refuse an oversized response
-                        // before it is held in memory.
-                        'stream' => true,
-                        // Bound and pin redirects: at most a few hops, only over
-                        // http(s), so the scheme guard above cannot be sidestepped
-                        // by a redirect to another scheme or an unbounded chain.
-                        'allow_redirects' => [
-                            'max'       => self::MAX_REDIRECTS,
-                            'protocols' => ['http', 'https'],
-                            'strict'    => true,
-                        ],
-                    ]);
+                    $request  = Registry::container()->get(RequestFactoryInterface::class)->createRequest('GET', $url);
+                    $response = $this->httpClient()->sendRequest($request);
 
-                    if ($response->getStatusCode() === StatusCodeInterface::STATUS_OK) {
+                    if ($response->getStatusCode() === HttpStatusCode::OK->value) {
                         $body = $this->readCappedBody($response->getBody());
 
                         if ($body !== null) {
