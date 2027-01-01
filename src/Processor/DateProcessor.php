@@ -11,13 +11,15 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\ModuleBase\Processor;
 
-use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Date;
+use Fisharebest\Webtrees\Enums\AccessLevel;
+use Fisharebest\Webtrees\Enums\DateType;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Gedcom;
 use Fisharebest\Webtrees\Individual;
 use MagicSunday\Webtrees\ModuleBase\Model\LifetimeLabels;
 use MagicSunday\Webtrees\ModuleBase\Model\Symbols;
+use MagicSunday\Webtrees\ModuleBase\Support\CalendarDateFormatter;
 use MagicSunday\Webtrees\ModuleBase\Support\CompactDateFormat;
 use MagicSunday\Webtrees\ModuleBase\Support\PlainText;
 
@@ -224,7 +226,7 @@ final readonly class DateProcessor
             return false;
         }
 
-        return $this->individual->facts(Gedcom::DEATH_EVENTS, false, Auth::PRIV_HIDE)->isNotEmpty();
+        return $this->individual->facts(Gedcom::DEATH_EVENTS, false, AccessLevel::Hidden)->isNotEmpty();
     }
 
     /**
@@ -407,7 +409,7 @@ final readonly class DateProcessor
         $calendarDate = $date->minimumDate();
 
         if ($effectiveDepth <= min($detailedDateGenerations, 6)) {
-            return $calendarDate->format($compactDateFormat);
+            return CalendarDateFormatter::format($calendarDate, $compactDateFormat);
         }
 
         return (string) $calendarDate->year();
@@ -438,10 +440,9 @@ final readonly class DateProcessor
         // A known day implies a known month and year, so the day decides whether the date is complete.
         if (
             ($calendarDate->day() > 0)
-            && ($date->qual1 === '')
-            && ($date->qual2 === '')
+            && ($date->type === DateType::Exact)
         ) {
-            $markup = $calendarDate->format($compactFormat);
+            $markup = CalendarDateFormatter::format($calendarDate, $compactFormat);
         } else {
             $markup = $date->display();
         }
@@ -466,7 +467,7 @@ final readonly class DateProcessor
      */
     private function formatCompactDate(Date $date): string
     {
-        return $date->minimumDate()->format($this->compactDateFormat);
+        return CalendarDateFormatter::format($date->minimumDate(), $this->compactDateFormat);
     }
 
     /**

@@ -101,7 +101,7 @@ final readonly class ImageProcessor
             return $this->module->assetUrl(
                 sprintf(
                     'images/silhouette-%s.svg',
-                    $this->individual->sex()
+                    $this->individual->sex()->value
                 )
             );
         }

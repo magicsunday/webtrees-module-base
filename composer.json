@@ -45,7 +45,7 @@
         "ext-dom": "*",
         "ext-intl": "*",
         "ext-mbstring": "*",
-        "fisharebest/webtrees": "~2.2.7"
+        "fisharebest/webtrees": "~2.3.0-alpha.1"
     },
     "require-dev": {
         "infection/infection": "^0.35.2",

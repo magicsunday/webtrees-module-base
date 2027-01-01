@@ -54,9 +54,10 @@ final class PendingRecords
         $pendingXrefs = [];
 
         foreach (array_chunk($xrefs, $chunkSize) as $chunk) {
-            $found = DB::table('change')
-                ->where('gedcom_id', '=', $tree->id())
-                ->where('status', '=', 'pending')
+            $found = DB::query()
+                ->from('change')
+                ->whereEqual('gedcom_id', $tree->id())
+                ->whereEqual('status', 'pending')
                 ->whereIn('xref', $chunk)
                 ->pluck('xref');
 

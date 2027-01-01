@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 namespace MagicSunday\Webtrees\ModuleBase\Traits;
 
-use Fisharebest\Localization\Translation;
+use Fisharebest\Webtrees\I18N\Translation;
 use MagicSunday\Webtrees\ModuleBase\Module\VersionInformation;
 
 /**
@@ -77,7 +77,17 @@ trait ModuleCustomTrait
     public function customTranslations(string $language): array
     {
         $languageFile = $this->resourcesFolder() . 'lang/' . $language . '/messages.mo';
-        $translations = file_exists($languageFile) ? (new Translation($languageFile))->asArray() : [];
+        $translations = [];
+
+        if (file_exists($languageFile)) {
+            $stream = fopen($languageFile, 'rb');
+
+            if ($stream !== false) {
+                $translations = Translation::fromMoStream($stream)->toArray();
+
+                fclose($stream);
+            }
+        }
 
         /** @var array<string, string> $translations */
         return $translations;
